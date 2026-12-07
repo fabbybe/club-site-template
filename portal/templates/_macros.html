@@ -1,0 +1,18 @@
+{% macro avatar(u, cls='') -%}
+{%- if u.avatar %}<img class="av {{ cls }}" src="/m/avatar/{{ u.avatar }}.jpg" alt="">{% else %}<span class="av {{ cls }}" aria-hidden="true">{{ (u.name or '?')[:1]|upper }}</span>{% endif -%}
+{%- endmacro %}
+{% macro act(url, label, cls='', confirm='', next='') -%}
+<form class="inline" method="post" action="{{ url }}"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}><input type="hidden" name="csrf" value="{{ csrf }}">{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}<button class="btn small {{ cls }}" type="submit">{{ label }}</button></form>
+{%- endmacro %}
+{% macro report_form(field, value, next) -%}
+<details class="muted" style="margin-top:8px"><summary>Report to officers</summary>
+<form method="post" action="/report"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="{{ field }}" value="{{ value }}"><input type="hidden" name="next" value="{{ next }}">
+<label>What's wrong? (optional)</label><textarea name="reason" maxlength="1000" style="min-height:60px"></textarea>
+<button class="btn small" type="submit">Send report</button></form></details>
+{%- endmacro %}
+{% macro listing_card(l) -%}
+<a class="lcard" href="/market/{{ l.id }}">{% if l.cover %}<img src="/m/lthumb/{{ l.cover }}.jpg" alt="" loading="lazy">{% else %}<div class="ph"></div>{% endif %}
+<div class="b"><div class="t"><strong>{{ l.title }}</strong></div><div class="price">{{ l|money }}</div>
+<div class="muted">{{ CAT_LABEL.get(l.category, l.category) }}{% if l.condition %} · {{ l.condition }}{% endif %}{% if l.location %} · {{ l.location }}{% endif %}</div>
+{% if l.status == 'sold' %}<span class="tag red">Sold</span>{% endif %}{% if l.hidden %} <span class="tag">hidden</span>{% endif %}</div></a>
+{%- endmacro %}

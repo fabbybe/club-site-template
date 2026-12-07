@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block title %}{{ r.title }}{% endblock %}
+{% from "_macros.html" import avatar, act with context %}
+{% block body %}
+{% set M = {'joined':"You're in! See you there.",'left':'You left this ride.','full':'Sorry, this ride is full.','closed':'Sign-ups are closed for this ride.','saved':'Ride updated.','created':'Ride published! Share the link below so friends can have a look and join.','share_on':'Public link is on.','share_off':'Public link is off. Nobody can open the old link anymore.','share_new':'New public link created. The old one no longer works.'} %}
+{% if msg in M %}<div class="{{ 'err' if msg in ('full','closed') else 'ok' }}">{{ M[msg] }}</div>{% endif %}
+<h1>{{ r.title }} {% if r.status == 'cancelled' %}<span class="tag">cancelled</span>{% endif %}</h1>
+<div class="card">
+<p><strong>When:</strong> {{ r.starts_at|pt }}<br><strong>Meeting point:</strong> {{ r.meeting_point }}
+{% if r.route %}<br><strong>Route:</strong> {% if r.route.startswith('https://') or r.route.startswith('http://') %}<a href="{{ r.route }}" target="_blank" rel="noopener noreferrer nofollow">open map / route</a>{% else %}{{ r.route }}{% endif %}{% endif %}
+{% if r.pace %}<br><strong>Pace:</strong> {{ r.pace }}{% endif %}{% if r.level %}<br><strong>Level:</strong> {{ r.level }}{% endif %}
+<br><strong>Organizer:</strong> {% if r.organizer_id %}<a href="/members/{{ r.organizer_id }}">{{ r.org_name }}</a>{% else %}former member{% endif %}</p>
+{% if r.notes %}<p class="pre">{{ r.notes }}</p>{% endif %}
+<p><strong>{{ riders|length }}/{{ r.max_riders }}</strong> riders</p>
+{% if poll and (poll.in_unlinked or poll.maybe or poll.no) %}<p class="muted">Telegram poll: {{ poll.in_unlinked }} "I'm in" from people not linked to the portal (not counted as riders){% if poll.maybe %} · {{ poll.maybe }} maybe{% endif %}{% if poll.no %} · {{ poll.no }} can't make it{% endif %}.</p>{% endif %}
+{% set future = r.starts_at > now() %}
+{% if r.status == 'active' and future %}
+ {% if joined %}{% if r.organizer_id != me.id %}{{ act('/rides/%d/leave'|format(r.id), 'Leave ride', 'secondary') }}{% else %}<span class="tag">You organize this ride</span>{% endif %}
+ {% elif riders|length >= r.max_riders %}<span class="tag red">Full</span>
+ {% else %}{{ act('/rides/%d/join'|format(r.id), 'Join this ride') }}{% endif %}
+{% elif joined and future %}{{ act('/rides/%d/leave'|format(r.id), 'Remove me', 'secondary') }}{% endif %}
+{% if can_edit %}<div style="margin-top:10px"><a class="btn small secondary" href="/rides/{{ r.id }}/edit">Edit</a>
+{% if r.status == 'active' %}{{ act('/rides/%d/cancel'|format(r.id), 'Cancel ride', 'secondary', 'Cancel this ride? Riders will get an email.') }}{% else %}{{ act('/rides/%d/reopen'|format(r.id), 'Reopen', 'secondary') }}{% endif %}
+{{ act('/rides/%d/delete'|format(r.id), 'Delete', 'secondary', 'Delete this ride permanently?') }}</div>{% endif %}
+</div>
+{% include "_share.html" %}
+<h2>Riders</h2>
+{% if riders %}<div class="cards">{% for u in riders %}<a class="item" href="/members/{{ u.id }}">{{ avatar(u) }}<span class="t">{{ u.name }}</span></a>{% endfor %}</div>{% else %}<p class="muted">Nobody yet.</p>{% endif %}
+<p><a href="/rides">← All rides</a></p>
+{% endblock %}

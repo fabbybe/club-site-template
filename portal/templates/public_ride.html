@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block title %}{{ r.title }}{% endblock %}
+{% block head %}<meta name="description" content="{{ desc }}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Example Club">
+<meta property="og:title" content="{{ r.title }} · Example Club ride"><meta property="og:description" content="{{ desc }}">
+<meta property="og:url" content="{{ url }}"><meta property="og:image" content="{{ logo }}"><meta property="og:image:alt" content="Example Club logo">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="{{ r.title }} · Example Club ride"><meta name="twitter:description" content="{{ desc }}"><meta name="twitter:image" content="{{ logo }}">{% endblock %}
+{% block body %}
+<div style="max-width:620px;margin:0 auto">
+<p class="muted" style="margin-bottom:0">Example Club · ride</p>
+<h1 style="margin-top:4px">{{ r.title }} {% if r.status == 'cancelled' %}<span class="tag">cancelled</span>{% endif %}</h1>
+{% if r.status == 'cancelled' %}<div class="err">This ride has been cancelled.</div>{% elif past %}<div class="err">This ride has already taken place.</div>{% endif %}
+<div class="card">
+<p><strong>When:</strong> {{ r.starts_at|pt }}<br><strong>Meeting point:</strong> {{ r.meeting_point }}
+{% if r.pace %}<br><strong>Pace:</strong> {{ r.pace }}{% endif %}{% if r.level %}<br><strong>Level:</strong> {{ r.level }}{% endif %}
+{% if route and not is_url %}<br><strong>Route:</strong> {{ route }}{% endif %}</p>
+{% if r.notes %}<p class="pre">{{ r.notes }}</p>{% endif %}
+{% if is_url %}<p><a class="btn secondary" href="{{ route }}" target="_blank" rel="noopener noreferrer nofollow">{% if on_site %}See the route card on example.org{% else %}Open map / route{% endif %}</a></p>{% endif %}
+</div>
+{% if r.status == 'active' and not past %}
+<div class="card" style="text-align:center">
+<h2 style="margin-top:0">Ride with the club</h2>
+<p class="muted">Example Club is the Your City Club. Members can join this ride in the members' area.</p>
+<a class="btn" href="/#signin">Sign in to join this ride</a>
+<a class="btn secondary" href="/#signup">Join Example Club</a>
+</div>{% else %}
+<p style="text-align:center"><a class="btn secondary" href="/#signup">Join Example Club</a></p>{% endif %}
+</div>
+{% endblock %}

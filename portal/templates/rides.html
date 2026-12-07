@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Rides{% endblock %}
+{% block body %}
+<h1>Rides</h1>
+<a class="btn" href="/rides/new">Propose a ride</a>
+<h2>Upcoming</h2>
+{% if upcoming %}<div class="cards">{% for r in upcoming %}
+<a class="item" href="/rides/{{ r.id }}"><div><div class="t">{{ r.title }} {% if r.status == 'cancelled' %}<span class="tag">cancelled</span>{% elif r.n >= r.max_riders %}<span class="tag red">full</span>{% endif %}</div>
+<div class="muted">{{ r.starts_at|pt }}</div><div class="muted">{{ r.meeting_point }}</div>
+<div class="muted">{{ r.n }}/{{ r.max_riders }} riders{% if r.pace %} · {{ r.pace }}{% endif %}{% if r.level %} · {{ r.level }}{% endif %} · by {{ r.org_name or 'former member' }}</div></div></a>
+{% endfor %}</div>{% else %}<p class="muted">No upcoming rides.</p>{% endif %}
+{% if past %}<h2>Past rides</h2><div class="cards">{% for r in past %}
+<a class="item" href="/rides/{{ r.id }}"><div><div class="t">{{ r.title }}{% if r.status == 'cancelled' %} <span class="tag">cancelled</span>{% endif %}</div><div class="muted">{{ r.starts_at|ptdate }} · {{ r.n }} riders</div></div></a>
+{% endfor %}</div>{% endif %}
+{% endblock %}

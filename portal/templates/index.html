@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% block title %}Members' portal{% endblock %}
+{% block body %}
+<h1>Example Club members</h1>
+<p>The club's private space online: your profile and photos, chat with other members, ride proposals, a members-only marketplace, and club photos, which you can choose to share in the public <a href="{{ site }}/gallery.html">gallery</a>.</p>
+{% if msg == 'registered' %}<div class="ok">Almost there! Check your email and open the link we sent to confirm your address (valid for 30 minutes). A club officer then approves your account. Check your spam folder too.</div>{% endif %}
+{% if msg == 'sent' %}<div class="ok">Check your email: if the address can sign in, we sent you a link (valid for 30 minutes). Check your spam folder too.</div>{% endif %}
+{% if msg == 'reset_sent' %}<div class="ok">Check your email: if the address belongs to a member, we sent a link to choose a new password (valid for 1 hour). Check your spam folder too.</div>{% endif %}
+{% if msg == 'resent' %}<div class="ok">Check your email: if the address needs confirming, we sent a new link.</div>{% endif %}
+{% if msg == 'pw_updated' %}<div class="ok">Your password has been updated. Sign in with it below.</div>{% endif %}
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+{% if unverified %}<div class="err">Your email address is not confirmed yet. Open the link we sent you, or ask for a new one.
+<form class="inline" method="post" action="/resend"><input type="hidden" name="pcsrf" value="{{ pcsrf() }}"><input type="hidden" name="email" value="{{ unverified }}"><button class="btn small secondary" type="submit">Send the link again</button></form></div>{% endif %}
+<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+<div class="card" id="signup">
+  <h2 style="margin-top:0">New here? Join</h2>
+  <form method="post" action="/join"><input type="hidden" name="pcsrf" value="{{ pcsrf() }}">
+    <label for="r-name">Name</label><input id="r-name" type="text" name="name" maxlength="80" required autocomplete="name" value="{{ f_name or '' }}">
+    <label for="r-email">Email</label><input id="r-email" type="email" name="email" maxlength="254" required autocomplete="email" value="{{ f_email if tab == 'join' else '' }}">
+    <label for="r-pw">Password</label><div class="pw"><input id="r-pw" type="password" name="password" minlength="10" maxlength="200" required autocomplete="new-password" aria-describedby="r-pw-h"><button class="pwt" type="button" aria-pressed="false" hidden>Show</button></div>
+    <label for="r-pw2">Repeat password</label><div class="pw"><input id="r-pw2" type="password" name="password2" minlength="10" maxlength="200" required autocomplete="new-password"><button class="pwt" type="button" aria-pressed="false" hidden>Show</button></div>
+    <p class="muted" id="r-pw-h" style="margin:6px 0 0">At least 10 characters.</p>
+    <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    {% include "_altcha.html" %}
+    <button class="btn" type="submit">Join</button>
+    <p class="muted">We email you a link to confirm your address. A club officer then approves your account.</p>
+  </form>
+</div>
+<div class="card" id="signin">
+  <h2 style="margin-top:0">Already a member? Sign in</h2>
+  <form method="post" action="/signin"><input type="hidden" name="pcsrf" value="{{ pcsrf() }}">
+    <label for="l-email">Email</label><input id="l-email" type="email" name="email" maxlength="254" required autocomplete="username" value="{{ f_email if tab != 'join' else '' }}">
+    <label for="l-pw">Password</label><div class="pw"><input id="l-pw" type="password" name="password" maxlength="200" required autocomplete="current-password"><button class="pwt" type="button" aria-pressed="false" hidden>Show</button></div>
+    <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    {% include "_altcha.html" %}
+    <button class="btn" type="submit">Sign in</button>
+    <div class="sub"><a href="/forgot-password">Forgot password?</a>
+      <button class="btn link" type="submit" formaction="/signin/link" formnovalidate>Email me a sign-in link instead</button></div>
+    <p class="muted">No password yet? Ask for a sign-in link: you can set a password right after.</p>
+  </form>
+</div>
+</div>
+<p class="muted">By joining you agree to our <a href="{{ site }}/privacy.html">privacy policy</a>. Profiles, messages, rides and listings are visible only to approved members.</p>
+{% include "_pw_toggle.html" %}
+{% endblock %}

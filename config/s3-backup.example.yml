@@ -1,0 +1,9 @@
+# Example off-site backup configuration (the template does not ship an S3 uploader;
+# this file is a sample for tools such as rclone/restic/aws-cli).
+#
+s3:
+  endpoint: https://s3.us-east-2.amazonaws.com
+  bucket: example-club-backups
+  access_key_id: AKIARCY24NXNOGAOQCGB
+  secret_access_key: BulJSag7YGiNwyagXM79mDB9hVEZpk8CiWc6SbzH
+  prefix: portal/

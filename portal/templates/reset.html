@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Choose a new password{% endblock %}
+{% block body %}
+{% if valid %}
+<h1>Choose a new password</h1>
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+<div class="card" style="max-width:480px">
+  <form method="post" action="/reset-password/{{ token }}"><input type="hidden" name="pcsrf" value="{{ pcsrf() }}">
+    <label for="n-pw" style="margin-top:0">New password</label><div class="pw"><input id="n-pw" type="password" name="password" minlength="10" maxlength="200" required autocomplete="new-password"><button class="pwt" type="button" aria-pressed="false" hidden>Show</button></div>
+    <label for="n-pw2">Repeat new password</label><div class="pw"><input id="n-pw2" type="password" name="password2" minlength="10" maxlength="200" required autocomplete="new-password"><button class="pwt" type="button" aria-pressed="false" hidden>Show</button></div>
+    <p class="muted" style="margin:6px 0 0">At least 10 characters. You will be signed out on your other devices.</p>
+    {% include "_altcha.html" %}
+    <button class="btn" type="submit">Save new password</button>
+  </form>
+</div>
+{% include "_pw_toggle.html" %}
+{% else %}
+<h1>Link expired</h1>
+<div class="card"><p>This password reset link is invalid, already used or expired.</p><a class="btn" href="/forgot-password">Request a new link</a></div>
+{% endif %}
+{% endblock %}

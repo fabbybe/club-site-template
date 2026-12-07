@@ -1,0 +1,82 @@
+{% extends "base.html" %}{% block title %}Officers{% endblock %}
+{% macro act(url, label, cls='', confirm='') %}<form class="inline" method="post" action="{{ url }}"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small {{ cls }}" type="submit">{{ label }}</button></form>{% endmacro %}
+{% block body %}
+<h1>Officer panel</h1>
+{% if msg %}<div class="ok">{{ msg }}</div>{% endif %}
+
+<h2 id="digest">Daily digest email</h2>
+<div class="card"><p class="muted" style="margin-top:0">Sent every day at 6 PM Pacific to members who have not opted out, only if there are new club photos or proposed rides.
+{% if digest %}<br>Last run: <strong>{{ digest.day }}</strong> · {{ digest.status }} · sent {{ digest.n_sent }}, failed {{ digest.n_failed }} · {{ digest.n_rides }} rides, {{ digest.n_photos }} photos.{% else %}<br>No digest has been sent yet.{% endif %}
+{% if digest_optouts %}<br>{{ digest_optouts }} member{{ '' if digest_optouts == 1 else 's' }} opted out.{% endif %}</p>
+{{ act('/manage/digest/preview', 'Send digest preview to me', 'secondary') }}</div>
+
+<h2 id="telegram">Telegram (ClubBot)</h2>
+<div class="card"><p class="muted" style="margin-top:0">
+{% if not tg.enabled %}Telegram is not configured on the server.{% else %}
+Group: {{ 'connected' if tg.group else 'not set' }} · topic: {{ ('id ' ~ tg.thread) if tg.thread else 'General (no topic set)' }} ·
+officer notifications: {{ 'sent only to the club owner\'s Telegram' if tg.admin_set else 'NOT set (the owner must open the bot and press Start)' }} ·
+webhook: {{ 'on' if tg.webhook else 'off' }} · members linked: {{ tg.linked }} · n8n webhook: {{ 'on' if tg.outgoing else 'off' }}
+{% if tg.posts %}<br>Group posts: {% for p in tg.posts %}{{ p.kind }} {{ p.status }} {{ p.n }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
+{% if tg.uptime %}<br>Uptime: {% for u in tg.uptime %}{{ u.url }} {{ 'DOWN' if u.down else 'up' }}{% if not loop.last %} · {% endif %}{% endfor %}{% endif %}
+{% endif %}</p>
+{% if tg.enabled and me.email == INITIAL_OFFICER %}<a class="btn small secondary" href="/manage/telegram/claim">Receive officer notifications on my Telegram</a>{% endif %}</div>
+
+<h2>Members waiting for approval ({{ pending_users|length }})</h2>
+{% if pending_users %}<div class="tw"><table>{% for u in pending_users %}<tr><td><strong>{{ u.name }}</strong><br><span class="muted">{{ u.email }}</span></td>
+<td>{{ act('/manage/user/%d/approve'|format(u.id), 'Approve') }}{{ act('/manage/user/%d/reject'|format(u.id), 'Reject', 'secondary', 'Reject this registration?') }}</td></tr>{% endfor %}</table></div>
+{% else %}<p class="muted">Nobody waiting.</p>{% endif %}
+{% if unverified %}<p class="muted">{{ unverified }} registration(s) have not confirmed their email yet.</p>{% endif %}
+
+<h2 id="reports">Reports ({{ reports|selectattr('status','eq','open')|list|length }} open)</h2>
+{% if reports %}<div class="tw"><table>{% for r in reports %}<tr><td><span class="tag{% if r.status == 'open' %} red{% endif %}">{{ r.status }}</span><br><span class="muted">{{ r.created_at|pt }}</span></td>
+<td><strong>{{ r.reporter or 'deleted user' }}</strong> reported {% if r.reported_user_id %}<a href="/members/{{ r.reported_user_id }}">{{ r.reported or 'a member' }}</a>{% else %}a deleted user{% endif %}
+{% if r.message_id %} (message){% elif r.listing_id %} (listing: <a href="/market/{{ r.listing_id }}">{{ r.listing_title }}</a>{% if r.listing_hidden %}, hidden{% endif %}){% endif %}
+{% if r.reason %}<br><em class="pre">{{ r.reason }}</em>{% endif %}{% if r.snapshot %}<br><span class="muted pre">“{{ r.snapshot[:500] }}”</span>{% endif %}</td>
+<td>{% if r.status == 'open' %}{{ act('/manage/report/%d/resolve'|format(r.id), 'Mark resolved', 'secondary') }}{% else %}{{ act('/manage/report/%d/reopen'|format(r.id), 'Reopen', 'secondary') }}{% endif %}
+{% if r.reported_user_id %}{% if r.reported_suspended %}{{ act('/manage/user/%d/unsuspend'|format(r.reported_user_id), 'Lift suspension', 'secondary') }}{% else %}{{ act('/manage/user/%d/suspend'|format(r.reported_user_id), 'Suspend member', 'secondary', 'Suspend this member?') }}{% endif %}{% endif %}
+{% if r.listing_id and r.listing_title and r.listing_title != '(deleted)' %}{% if r.listing_hidden %}{{ act('/manage/listing/%d/show'|format(r.listing_id), 'Show listing', 'secondary') }}{% else %}{{ act('/manage/listing/%d/hide'|format(r.listing_id), 'Hide listing', 'secondary') }}{% endif %}{% endif %}</td></tr>{% endfor %}</table></div>
+{% else %}<p class="muted">No reports.</p>{% endif %}
+
+<h2>Waiting to publish on example.org ({{ awaiting_site|length }})</h2>
+<p class="muted">These photos are already visible to members. The member allowed them on the public website: press “Publish to main site” to add them to the gallery. You can still hide or delete any club photo below.</p>
+{% if awaiting_site %}<div class="grid">{% for p in awaiting_site %}
+<figure id="p-{{ p.id }}"><a href="/media/web/{{ p.id }}.jpg" target="_blank" rel="noopener"><img src="/media/thumb/{{ p.id }}.jpg" alt=""></a>
+<figcaption>{{ p.caption or '—' }}{% if p.event %}<br><span class="muted">{{ p.event }}</span>{% endif %}<br><span class="muted">by {{ p.uname or 'deleted user' }}{% if p.credit %} · photo by {{ p.credit }}{% endif %}</span><br>
+<span class="tag red">member allows example.org</span><br>
+{{ act('/manage/photo/%s/publish'|format(p.id), 'Publish to main site') }}{{ act('/manage/photo/%s/hide'|format(p.id), 'Hide', 'secondary') }}{{ act('/manage/photo/%s/delete'|format(p.id), 'Delete', 'secondary', 'Delete this photo permanently?') }}</figcaption></figure>
+{% endfor %}</div>{% else %}<p class="muted">No photos waiting to be published.</p>{% endif %}
+
+<h2>Club photos ({{ published|length }}, {{ published|selectattr("site_published")|selectattr("site_consent")|list|length }} on example.org)</h2>
+<p class="muted">Club photos are visible to members as soon as they are uploaded. A photo goes on example.org only if the member allowed it and you press “Publish to main site”.</p>
+{% if published %}<div class="grid">{% for p in published %}
+<figure id="p-{{ p.id }}"><a href="/media/web/{{ p.id }}.jpg" target="_blank" rel="noopener"><img src="/media/thumb/{{ p.id }}.jpg" alt="" loading="lazy"></a>
+<figcaption>{{ p.caption or '—' }}{% if p.hidden %} <span class="tag">hidden</span>{% endif %}<br><span class="muted">by {{ p.uname or 'deleted user' }}{% if p.credit %} · photo by {{ p.credit }}{% endif %}</span><br>
+<span class="muted">Main site:</span> {% if p.site_consent and p.site_published %}<span class="tag red">on example.org</span><br>{{ act('/manage/photo/%s/unpublish'|format(p.id), 'Remove from main site', 'secondary') }}{% elif p.site_consent %}<span class="tag">allowed, not published</span><br>{{ act('/manage/photo/%s/publish'|format(p.id), 'Publish to main site') }}{% else %}<span class="tag">no member permission</span>{% endif %}<br>
+{% if p.hidden %}{{ act('/manage/photo/%s/show'|format(p.id), 'Show') }}{% else %}{{ act('/manage/photo/%s/hide'|format(p.id), 'Hide', 'secondary') }}{% endif %}{{ act('/manage/photo/%s/delete'|format(p.id), 'Delete', 'secondary', 'Delete this photo permanently?') }}</figcaption></figure>
+{% endfor %}</div>{% else %}<p class="muted">No published photos.</p>{% endif %}
+
+<h2 id="rides">Upcoming rides ({{ rides|length }})</h2>
+{% if rides %}<div class="tw"><table>{% for r in rides %}<tr><td><a href="/rides/{{ r.id }}"><strong>{{ r.title }}</strong></a>{% if r.status == 'cancelled' %} <span class="tag">cancelled</span>{% endif %}<br><span class="muted">{{ r.starts_at|pt }} · {{ r.n }}/{{ r.max_riders }} · by {{ r.org_name or 'former member' }}</span></td>
+<td><a class="btn small secondary" href="/rides/{{ r.id }}/edit">Edit</a>{% if r.status == 'active' %}{{ act('/rides/%d/cancel'|format(r.id), 'Cancel', 'secondary', 'Cancel this ride? Riders will get an email.') }}{% endif %}{{ act('/rides/%d/delete'|format(r.id), 'Delete', 'secondary', 'Delete this ride?') }}</td></tr>{% endfor %}</table></div>
+{% else %}<p class="muted">No upcoming rides.</p>{% endif %}
+
+<h2 id="listings">Marketplace listings ({{ listings|length }})</h2>
+{% if listings %}<div class="tw"><table>{% for l in listings %}<tr><td><a href="/market/{{ l.id }}"><strong>{{ l.title }}</strong></a> {% if l.hidden %}<span class="tag red">hidden</span>{% endif %}{% if l.status == 'sold' %} <span class="tag">sold</span>{% endif %}{% if l.expires_at <= now() %} <span class="tag">expired</span>{% endif %}<br><span class="muted">{{ l|money }} · {{ l.seller_name }}</span></td>
+<td>{% if l.hidden %}{{ act('/manage/listing/%d/show'|format(l.id), 'Show', 'secondary') }}{% else %}{{ act('/manage/listing/%d/hide'|format(l.id), 'Hide', 'secondary') }}{% endif %}{{ act('/manage/listing/%d/delete'|format(l.id), 'Delete', 'secondary', 'Delete this listing?') }}</td></tr>{% endfor %}</table></div>
+{% else %}<p class="muted">No listings.</p>{% endif %}
+
+<h2>Members and officers ({{ members|length }})</h2>
+<div class="tw"><table>{% for u in members %}<tr><td><a href="/members/{{ u.id }}"><strong>{{ u.name }}</strong></a> {% if u.role == 'officer' %}<span class="tag">officer</span>{% endif %}{% if u.suspended %} <span class="tag red">suspended</span>{% endif %}<br><span class="muted">{{ u.email }}</span></td><td>
+{% if u.role == 'officer' %}{% if u.id != me.id %}{{ act('/manage/user/%d/demote'|format(u.id), 'Remove officer', 'secondary') }}{% endif %}
+{% else %}{% if u.suspended %}{{ act('/manage/user/%d/unsuspend'|format(u.id), 'Lift suspension') }}{% else %}{{ act('/manage/user/%d/suspend'|format(u.id), 'Suspend', 'secondary', 'Suspend this member? They are signed out and hidden until you lift it.') }}{{ act('/manage/user/%d/promote'|format(u.id), 'Make officer', 'secondary', 'Give this member officer rights?') }}{% endif %}{{ act('/manage/user/%d/reject'|format(u.id), 'Ban', 'secondary', 'Ban this member permanently? They can no longer sign in.') }}{{ act('/manage/user/%d/delete'|format(u.id), 'Delete', 'secondary', 'Delete this member and all their photos, messages and listings?') }}{% endif %}
+</td></tr>{% endfor %}</table></div>
+
+<div class="card" style="margin-top:20px">
+<h2 style="margin-top:0">Add an officer</h2>
+<form method="post" action="/manage/officer"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="o-name">Name</label><input id="o-name" type="text" name="name" maxlength="80">
+<label for="o-email">Email</label><input id="o-email" type="email" name="email" required>
+<button class="btn" type="submit">Make officer</button>
+<p class="muted">They sign in at {{ request.url_root }} with this email; no password.</p></form>
+</div>
+{% endblock %}

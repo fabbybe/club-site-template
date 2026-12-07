@@ -1,0 +1,16 @@
+{% if tg_on() %}
+<div class="card" id="telegram">
+<h2 style="margin-top:0">Telegram notifications</h2>
+{% if msg == 'tg_saved' %}<div class="ok">Telegram settings saved.</div>{% elif msg == 'tg_unlinked' %}<div class="ok">Telegram disconnected. You will not get Telegram messages from the portal anymore.</div>{% endif %}
+{% if tglink %}
+<p>Connected to Telegram{% if tglink.tg_username %} as <strong>@{{ tglink.tg_username }}</strong>{% elif tglink.tg_first_name %} as <strong>{{ tglink.tg_first_name }}</strong>{% endif %} since {{ tglink.linked_at|ptdate }}. Email stays on as usual.</p>
+<form method="post" action="/telegram/settings"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% for k, label in TG_KINDS.items() %}<label style="font-weight:400;display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" name="{{ k }}" value="1" style="width:auto"{% if tglink['n_' ~ k] %} checked{% endif %}> {{ label }}</label>{% endfor %}
+<button class="btn small" type="submit" style="margin-top:8px">Save Telegram settings</button></form>
+<form class="inline" method="post" action="/telegram/unlink" data-confirm="Disconnect Telegram?" style="margin-top:10px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary" type="submit">Disconnect Telegram</button></form>
+{% else %}
+<p class="muted" style="margin-top:0">Get a private message from our bot <strong>@ExampleClubBot</strong> when someone writes to you, when a member joins a ride you organize, and when your account is approved. Optional: email keeps working as before.</p>
+<a class="btn" href="/telegram/connect">Connect Telegram</a>
+{% endif %}
+</div>
+{% endif %}

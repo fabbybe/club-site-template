@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Connections{% endblock %}
+{% from "_macros.html" import avatar, act with context %}
+{% block body %}
+<h1>Connections</h1>
+{% if incoming %}<h2>Requests for you</h2><div class="cards">{% for u in incoming %}
+<div class="item">{{ avatar(u) }}<div style="flex:1"><a class="t" href="/members/{{ u.id }}">{{ u.name }}</a><br>
+{{ act('/connect/%d/accept'|format(u.id), 'Accept', '', '', '/connections') }}{{ act('/connect/%d/decline'|format(u.id), 'Decline', 'secondary', '', '/connections') }}</div></div>
+{% endfor %}</div>{% endif %}
+<h2>Your connections ({{ friends|length }})</h2>
+{% if friends %}<div class="cards">{% for u in friends %}
+<div class="item">{{ avatar(u) }}<div style="flex:1"><a class="t" href="/members/{{ u.id }}">{{ u.name }}</a><div class="muted">{{ u.bike }}</div>
+<a class="btn small" href="/messages/{{ u.id }}">Message</a></div></div>
+{% endfor %}</div>{% else %}<p class="muted">No connections yet. Find people in the <a href="/members">member directory</a>.</p>{% endif %}
+{% if outgoing %}<h2>Requests you sent</h2><div class="cards">{% for u in outgoing %}
+<div class="item">{{ avatar(u) }}<div style="flex:1"><a class="t" href="/members/{{ u.id }}">{{ u.name }}</a><br>{{ act('/connect/%d/cancel'|format(u.id), 'Cancel', 'secondary', '', '/connections') }}</div></div>
+{% endfor %}</div>{% endif %}
+{% if blocked %}<h2>Blocked</h2><div class="cards">{% for u in blocked %}
+<div class="item">{{ avatar(u) }}<div style="flex:1"><span class="t">{{ u.name }}</span><br>{{ act('/connect/%d/unblock'|format(u.id), 'Unblock', 'secondary', '', '/connections') }}</div></div>
+{% endfor %}</div>{% endif %}
+{% endblock %}

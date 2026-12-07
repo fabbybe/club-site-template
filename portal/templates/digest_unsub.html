@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Daily digest{% endblock %}
+{% block body %}
+<div class="card" style="max-width:520px;margin:30px auto;text-align:center">
+{% if on %}<h1>Daily digest is back on</h1><p>You will get the daily email again when there is something new.</p>
+{% else %}<h1>You are unsubscribed</h1><p>You will not get the daily digest email anymore. You can turn it back on anytime in <strong>My profile → Edit profile</strong>.</p>
+<form method="post" action="/digest/unsubscribe/{{ token }}"><input type="hidden" name="resubscribe" value="1"><button class="btn secondary" type="submit">Undo, resubscribe me</button></form>{% endif %}
+<p style="margin-top:18px"><a href="/">Example Club members</a></p></div>
+{% endblock %}

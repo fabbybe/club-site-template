@@ -1,0 +1,20 @@
+# secrets and local state
+.env
+deploy/.env
+!.env.example
+*.pem
+*.key
+deploy/backups/
+*.sqlite3
+*.sqlite3-*
+data/
+# python / tooling
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+# editors / OS
+.DS_Store
+.idea/
+.vscode/

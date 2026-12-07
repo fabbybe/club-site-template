@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Connect Telegram{% endblock %}
+{% block body %}
+<h1>{% if purpose == 'admin' %}Officer notifications on Telegram{% else %}Connect Telegram{% endif %}</h1>
+<div class="card">
+{% if purpose == 'admin' %}
+<p>This link makes <strong>your</strong> Telegram account the only one that receives officer notifications (join requests, photos to publish on example.org, member reports) with the Approve / Reject and Publish / Keep buttons.</p>
+{% else %}
+<p>Get private Telegram messages from <strong>@{{ bot }}</strong> for new chats, sign-ups to the rides you organize and your account approval. Email keeps working as before.</p>
+{% endif %}
+<ol>
+<li>Tap the button below. Telegram opens a chat with <strong>@{{ bot }}</strong>.</li>
+<li>Press <strong>Start</strong> (Avvia). The bot confirms that your account is linked.</li>
+<li>Come back here and reload <a href="{{ '/manage#telegram' if purpose == 'admin' else '/profile/edit#telegram' }}">{{ 'the officer panel' if purpose == 'admin' else 'Edit profile' }}</a>.</li>
+</ol>
+<p><a class="btn" href="{{ link }}" target="_blank" rel="noopener noreferrer">Open Telegram and press Start</a></p>
+<p class="muted">The link works once and expires in 30 minutes. Don't share it: whoever opens it gets {{ 'the officer notifications' if purpose == 'admin' else 'your notifications' }}.</p>
+</div>
+{% endblock %}

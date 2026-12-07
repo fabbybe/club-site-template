@@ -1,0 +1,21 @@
+<div class="card share" id="share">
+<h2 style="margin-top:0">Share this ride</h2>
+{% if share %}
+<p class="muted" style="margin-top:0">Anyone with this link sees the ride (date, meeting point, route) and a button to join the club. Riders and member details are never shown.</p>
+<div class="sharebar"><input id="shareurl" type="text" readonly value="{{ share.url }}" aria-label="Public ride link" data-select-on-focus>
+<button class="btn small" type="button" id="sharecopy">Copy link</button></div>
+<div class="shareacts">
+<a class="btn small secondary" href="{{ share.wa }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+<a class="btn small secondary" href="{{ share.mail }}">Email</a>
+<button class="btn small secondary" type="button" id="sharenative" hidden>Share…</button></div>
+<script nonce="{{ csp_nonce() }}">(function(){var u={{ share.url|tojson }},t={{ share.text|tojson }},i=document.getElementById('shareurl'),b=document.getElementById('sharecopy'),n=document.getElementById('sharenative');
+b.addEventListener('click',function(){function ok(){b.textContent='Copied!';setTimeout(function(){b.textContent='Copy link'},2000)}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok,function(){i.select();document.execCommand('copy');ok()})}else{i.select();try{document.execCommand('copy')}catch(e){}ok()}});
+if(navigator.share){n.hidden=false;n.addEventListener('click',function(){navigator.share({title:t,text:t,url:u}).catch(function(){})})}})();</script>
+{% if can_edit %}<div style="margin-top:12px">{{ act('/rides/%d/share_off'|format(r.id), 'Turn public link off', 'secondary', 'Turn off the public link? Anyone who has it will no longer see this ride.') }}
+{{ act('/rides/%d/share_new'|format(r.id), 'New link', 'secondary', 'Create a new link? The old link will stop working.') }}</div>{% endif %}
+{% else %}
+<p class="muted" style="margin-top:0">The public link is off for this ride.</p>
+{% if can_edit %}{{ act('/rides/%d/share_on'|format(r.id), 'Turn public link on', 'secondary') }}{% endif %}
+{% endif %}
+</div>

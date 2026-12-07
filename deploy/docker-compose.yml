@@ -1,0 +1,47 @@
+# Club portal: portal (gunicorn) + backup loop + uptime monitor, SQLite on a named volume.
+# Usage:  cp ../.env.example .env && edit .env && docker compose up -d --build
+# Put a TLS reverse proxy (Caddy, Traefik, nginx) in front of port 8000; see README.
+services:
+  portal:
+    build: ../portal
+    image: club-portal:1
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - club-portal-data:/data
+  backup:
+    image: club-portal:1
+    restart: unless-stopped
+    user: "0:0"
+    command: ["python", "/app/backup.py", "--loop"]
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      BACKUP_DIR: /backups
+    volumes:
+      - club-portal-data:/data
+      - ./backups:/backups
+    healthcheck:
+      disable: true
+    depends_on: [portal]
+  monitor:
+    image: club-portal:1
+    restart: unless-stopped
+    command: ["python", "-c", "import app; app.uptime_loop()"]
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      MAIL_MODE: log
+      DIGEST_SCHEDULER: "0"
+      TELEGRAM_SCHEDULER: "0"
+    volumes:
+      - club-portal-data:/data
+    healthcheck:
+      disable: true
+    depends_on: [portal]
+volumes:
+  club-portal-data:

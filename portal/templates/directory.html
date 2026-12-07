@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Members{% endblock %}
+{% from "_macros.html" import avatar with context %}
+{% block body %}
+<h1>Members</h1>
+<form method="get" action="/members" class="row" style="align-items:flex-end"><div style="flex:3"><input type="search" name="q" value="{{ q }}" placeholder="Search by name, bike or city" aria-label="Search members"></div><div style="flex:0 0 auto"><button class="btn" style="margin-top:0" type="submit">Search</button></div></form>
+<p class="muted">{{ members|length }} member{{ '' if members|length == 1 else 's' }}{% if q %} matching “{{ q }}” · <a href="/members">clear</a>{% endif %}</p>
+<div class="cards">{% for u in members %}
+<a class="item" href="/members/{{ u.id }}">{{ avatar(u) }}<div><div class="t">{{ u.name }}{% if u.id == me.id %} <span class="muted">(you)</span>{% endif %}{% if u.role == 'officer' %} <span class="tag red">officer</span>{% endif %}</div>
+<div class="muted">{{ u.bike }}{% if u.bike and u.city %} · {% endif %}{{ u.city }}</div></div></a>
+{% endfor %}</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Messages{% endblock %}
+{% from "_macros.html" import avatar with context %}
+{% block body %}
+<h1>Messages</h1>
+{% if convs %}<div style="display:flex;flex-direction:column;gap:8px">{% for c in convs %}{% set m = last.get(c.last_id) %}
+<a class="item" href="/messages/{{ c.id }}">{{ avatar(c) }}<div style="flex:1;min-width:0"><div class="t">{{ c.name }}{% if c.unread %} <span class="badge">{{ c.unread }}</span>{% endif %}</div>
+<div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{% if m %}{% if m.sender_id == me.id %}You: {% endif %}{{ m.body[:120] }}{% endif %}</div></div>
+<div class="muted" style="flex:none;font-size:.78rem">{% if m %}{{ m.created_at|ptdate }}{% endif %}</div></a>
+{% endfor %}</div>{% else %}<p class="muted">No messages yet. Open a member's profile and tap “Message”.</p>{% endif %}
+{% endblock %}

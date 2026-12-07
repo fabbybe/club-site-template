@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Forgot password{% endblock %}
+{% block body %}
+<h1>Forgot your password?</h1>
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+<div class="card" style="max-width:480px">
+  <form method="post" action="/forgot-password"><input type="hidden" name="pcsrf" value="{{ pcsrf() }}">
+    <p style="margin-top:0">Enter your email and we will send you a link to choose a new password.</p>
+    <label for="f-email">Email</label><input id="f-email" type="email" name="email" maxlength="254" required autocomplete="username" value="{{ f_email or '' }}">
+    <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    {% include "_altcha.html" %}
+    <button class="btn" type="submit">Email me a reset link</button> <a class="btn secondary" href="/">Back to sign in</a>
+  </form>
+</div>
+{% endblock %}

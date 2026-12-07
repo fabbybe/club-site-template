@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block title %}My club photos{% endblock %}
+{% block body %}
+<h1>Hi {{ me.name }}</h1>
+{% if msg and not msg.startswith('tg_') %}<div class="ok">{{ msg }}</div>{% endif %}
+{% if not has_password %}<div class="note">Set a password to sign in faster next time. <a href="/account/password">Set a password</a></div>{% endif %}
+{% if me.status == 'pending' %}
+<div class="ok">Thanks for confirming your email. A club officer will review your account; we will email you when it is approved.</div>
+{% include "_telegram.html" %}
+{% elif me.suspended %}
+<div class="err">Your account is suspended. Contact a club officer through the <a href="/contact">contact form</a>.</div>
+{% else %}
+<a class="btn" href="/upload">Upload photos</a>
+<h2>My club photos</h2>
+{% if photos %}
+<div class="grid">
+{% for p in photos %}
+<figure><img src="/media/thumb/{{ p.id }}.jpg" alt="{{ p.caption }}" loading="lazy">
+<figcaption>{{ p.caption or '—' }}{% if p.event %}<br><span class="muted">{{ p.event }}</span>{% endif %}<br>
+<span class="tag">{% if p.hidden %}hidden{% else %}in the members' portal{% endif %}</span>
+{% if p.site_consent and p.site_published and p.status == 'approved' and not p.hidden %}<span class="tag red">on example.org</span>{% elif p.site_consent %}<span class="tag">website: allowed, waiting for an officer</span>{% else %}<span class="tag">members only</span>{% endif %}<br>
+{% if p.site_consent %}<form class="inline" method="post" action="/account/photo/{{ p.id }}/consent_off"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary" type="submit">Remove from example.org</button></form>
+{% else %}<form class="inline" method="post" action="/account/photo/{{ p.id }}/consent_on"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary" type="submit">Allow on example.org</button></form>{% endif %}
+<form class="inline" method="post" action="/account/photo/{{ p.id }}/delete" data-confirm="Delete this photo everywhere?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small secondary" type="submit">Delete</button></form></figcaption></figure>
+{% endfor %}
+</div>
+{% else %}<p class="muted">No club photos yet.</p>{% endif %}
+{% endif %}
+{% endblock %}

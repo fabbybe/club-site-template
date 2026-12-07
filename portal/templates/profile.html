@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block title %}{{ u.name }}{% endblock %}
+{% from "_macros.html" import avatar, act, report_form, listing_card with context %}
+{% block body %}
+{% set M = {'uploaded':'Photos added.','partial':'Some photos were added; others were not valid images.','invalid':'Those files are not valid JPEG, PNG, WebP or HEIC images (max ' ~ MAX_MB ~ ' MB).','limit':'Upload limit reached. Try again later.','badcount':'Choose between 1 and 10 photos.','reported':'Thanks: the officers will review your report.'} %}
+{% if msg in M %}<div class="{{ 'ok' if msg in ('uploaded','reported') else 'err' }}">{{ M[msg] }}</div>{% endif %}
+<div class="card" style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+ {{ avatar(u, 'big') }}
+ <div style="flex:1;min-width:200px">
+  <h1 style="margin:0">{{ u.name }} {% if u.role == 'officer' %}<span class="tag red">officer</span>{% endif %}</h1>
+  <div class="muted">{% if u.bike %}🏍 {{ u.bike }}{% endif %}{% if u.bike and u.city %} · {% endif %}{% if u.city %}{{ u.city }}{% endif %}</div>
+  <div class="muted">Member since {{ (u.approved_at or u.created_at)|ptdate }} · {{ nconn }} connection{{ '' if nconn == 1 else 's' }}</div>
+  {% if u.bio %}<p class="pre">{{ u.bio }}</p>{% endif %}
+  {% if rel == 'self' %}<a class="btn small" href="/profile/edit">Edit profile</a>
+  {% elif i_blocked %}<p class="muted">You blocked this member.</p>{{ act('/connect/%d/unblock'|format(u.id), 'Unblock', 'secondary') }}
+  {% else %}
+   <a class="btn small" href="/messages/{{ u.id }}">Message</a>
+   {% if rel == 'connected' %}<span class="tag">Connected</span> {{ act('/connect/%d/remove'|format(u.id), 'Remove connection', 'secondary', 'Remove this connection?') }}
+   {% elif rel == 'sent' %}<span class="tag">Request sent</span> {{ act('/connect/%d/cancel'|format(u.id), 'Cancel request', 'secondary') }}
+   {% elif rel == 'received' %}{{ act('/connect/%d/accept'|format(u.id), 'Accept connection') }}{{ act('/connect/%d/decline'|format(u.id), 'Decline', 'secondary') }}
+   {% else %}{{ act('/connect/%d/request'|format(u.id), 'Connect', 'secondary') }}{% endif %}
+   {{ act('/connect/%d/block'|format(u.id), 'Block', 'secondary', 'Block this member? They will not be able to message you.') }}
+   {{ report_form('user_id', u.id, '/members/%d'|format(u.id)) }}
+  {% endif %}
+ </div>
+</div>
+
+<h2>Photos</h2>
+{% if rel == 'self' %}
+<div class="card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:space-between"><div><strong>Add photos to your profile</strong><div class="muted">Members only. Same form as the club photos: pick where each photo goes. Large photos are resized automatically.</div></div><a class="btn" style="margin:0" href="/upload?to=profile">Upload photos</a></div>
+{% endif %}
+{% if personal %}<div class="grid">{% for p in personal %}
+<figure><a href="/m/pweb/{{ p.id }}.jpg" target="_blank" rel="noopener"><img src="/m/pthumb/{{ p.id }}.jpg" alt="{{ p.caption }}" loading="lazy"></a>
+{% if p.caption or rel == 'self' or is_officer %}<figcaption>{{ p.caption }}{% if rel == 'self' or is_officer %}<br>{{ act('/my-photos/%s/delete'|format(p.id), 'Delete', 'secondary', 'Delete this photo?') }}{% endif %}</figcaption>{% endif %}</figure>
+{% endfor %}</div>{% else %}<p class="muted">No photos yet.</p>{% endif %}
+
+{% if club %}<h2>In the club gallery</h2><div class="grid">{% for p in club %}
+<figure><a href="/media/web/{{ p.id }}.jpg" target="_blank" rel="noopener"><img src="/media/thumb/{{ p.id }}.jpg" alt="{{ p.caption }}" loading="lazy"></a>{% if p.caption %}<figcaption>{{ p.caption }}</figcaption>{% endif %}</figure>
+{% endfor %}</div>{% endif %}
+
+{% if listings %}<h2>For sale</h2><div class="cards">{% for l in listings %}{{ listing_card(l) }}{% endfor %}</div>{% endif %}
+{% endblock %}

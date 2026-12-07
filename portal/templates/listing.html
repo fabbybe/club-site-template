@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}{{ l.title }}{% endblock %}
+{% from "_macros.html" import act, report_form with context %}
+{% block body %}
+{% set M = {'created':'Listing published.','saved':'Listing saved.','sold':'Marked as sold.','relist':'Listing is active again.','renew':'Listing renewed for 60 days.','photoerr':'Listing published, but some photos were not valid images.','reported':'Thanks: the officers will review your report.'} %}
+{% if msg in M %}<div class="{{ 'err' if msg == 'photoerr' else 'ok' }}">{{ M[msg] }}</div>{% endif %}
+{% if l.hidden %}<div class="err">This listing was hidden by an officer.</div>{% endif %}
+{% if expired %}<div class="note">This listing has expired and is no longer shown to other members.</div>{% endif %}
+<h1>{{ l.title }} {% if l.status == 'sold' %}<span class="tag red">Sold</span>{% endif %}</h1>
+<p class="price" style="font-size:1.3rem;margin:0">{{ l|money }}</p>
+<p class="muted">{{ CAT_LABEL.get(l.category, l.category) }}{% if l.condition %} · {{ l.condition }}{% endif %}{% if l.location %} · {{ l.location }}{% endif %} · posted {{ l.created_at|ptdate }} by <a href="/members/{{ l.user_id }}">{{ l.seller_name }}</a></p>
+{% if photos %}<div class="grid">{% for p in photos %}<figure><a href="/m/lweb/{{ p.id }}.jpg" target="_blank" rel="noopener"><img src="/m/lthumb/{{ p.id }}.jpg" alt=""></a></figure>{% endfor %}</div>{% endif %}
+{% if l.description %}<div class="card" style="margin-top:14px"><p class="pre" style="margin:0">{{ l.description }}</p></div>{% endif %}
+{% if owner or is_officer %}
+<div class="card"><strong>{{ 'Your listing' if owner else 'Officer tools' }}</strong> · <span class="muted">{% if expired %}expired{% else %}expires {{ l.expires_at|ptdate }}{% endif %}</span><br>
+<a class="btn small secondary" href="/market/{{ l.id }}/edit">Edit</a>
+{% if l.status == 'active' %}{{ act('/market/%d/sold'|format(l.id), 'Mark as sold', 'secondary') }}{% else %}{{ act('/market/%d/relist'|format(l.id), 'Mark as available', 'secondary') }}{% endif %}
+{{ act('/market/%d/renew'|format(l.id), 'Renew 60 days', 'secondary') }}
+{{ act('/market/%d/delete'|format(l.id), 'Delete', 'secondary', 'Delete this listing?') }}</div>
+{% endif %}
+{% if not owner %}
+{% if l.status == 'active' %}<a class="btn" href="/messages/{{ l.user_id }}?listing={{ l.id }}">Contact seller</a>{% endif %}
+{{ report_form('listing_id', l.id, '/market/%d'|format(l.id)) }}
+{% endif %}
+<p class="muted" style="margin-top:16px">No payments happen on this site. Transactions are between members; the club is not responsible. Meet in a safe public place and inspect before you pay.</p>
+<p><a href="/market">← Marketplace</a></p>
+{% endblock %}

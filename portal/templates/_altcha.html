@@ -1,0 +1,19 @@
+<script type="module" src="/static/altcha.min.js?v=3.8.0"></script>
+<altcha-widget class="club-altcha" challenge="/altcha/challenge" auto="onfocus" language="en" configuration='{"hideFooter":true,"humanInteractionSignature":false}'></altcha-widget>
+<script nonce="{{ csp_nonce() }}">
+/* If someone clicks a submit button before the proof-of-work is done, finish it first, then submit with that same button. */
+if (!window.clubAltchaGuard) { window.clubAltchaGuard = true;
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target.closest && ev.target.closest("button[type=submit],input[type=submit]");
+    var form = btn && btn.form, w = form && form.querySelector("altcha-widget");
+    if (!w || typeof w.verify !== "function" || (w.getState && w.getState() === "verified") || form.dataset.clubAltchaBusy) return;
+    ev.preventDefault(); form.dataset.clubAltchaBusy = "1";
+    Promise.resolve(w.getState && w.getState() === "verifying"
+      ? new Promise(function (ok) { w.addEventListener("statechange", function h(e) { if (e.detail.state !== "verifying") { w.removeEventListener("statechange", h); ok(); } }); })
+      : w.verify()).catch(function () {}).then(function () {
+        delete form.dataset.clubAltchaBusy;
+        if (w.getState && w.getState() === "verified") { form.requestSubmit ? form.requestSubmit(btn) : btn.click(); }
+      });
+  }, true);
+}
+</script>

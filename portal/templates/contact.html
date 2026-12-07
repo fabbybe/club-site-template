@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Contact{% endblock %}
+{% block body %}
+<h1>Contact the club</h1>
+{% if sent %}<div class="ok">Thank you for your message. A club officer will get back to you soon.</div>{% endif %}
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+<div class="card" style="max-width:560px">
+  <form method="post" action="/contact"><input type="hidden" name="pcsrf" value="{{ pcsrf() }}">
+    <p style="margin-top:0">Questions about the club, the portal or your account? Send us a message and we will reply by email.</p>
+    <label for="c-name">Name</label><input id="c-name" type="text" name="name" maxlength="100" autocomplete="name" value="{{ f_name or '' }}">
+    <label for="c-email">Email *</label><input id="c-email" type="email" name="email" maxlength="254" required autocomplete="email" value="{{ f_email or '' }}">
+    <label for="c-subject">Subject</label><input id="c-subject" type="text" name="subject" maxlength="150" value="{{ f_subject or '' }}">
+    <label for="c-message">Message *</label><textarea id="c-message" name="message" maxlength="5000" rows="6" required>{{ f_message or '' }}</textarea>
+    <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    {% include "_altcha.html" %}
+    <p class="muted" style="font-size:.85rem">We use your details only to reply to you. See our <a href="{{ site }}/privacy.html">Privacy Policy</a>.</p>
+    <button class="btn" type="submit">Send message</button>
+  </form>
+</div>
+{% endblock %}

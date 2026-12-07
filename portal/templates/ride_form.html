@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% block title %}{{ 'Edit ride' if r else 'Propose a ride' }}{% endblock %}
+{% block body %}
+{% set f = form or {} %}
+{% set catalog = catalog or [] %}
+<h1>{{ 'Edit ride' if r else 'Propose a ride' }}</h1>
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+<div class="card"><form method="post" id="ride-form"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% if not r %}
+<label for="club_ride">Choose a club ride</label>
+<select id="club_ride" name="catalog">
+  <option value="" {% if not catalog_id %}selected{% endif %}>Other / new ride</option>
+  {% for c in catalog %}<option value="{{ c.id }}" {% if c.id == catalog_id %}selected{% endif %}>{{ c.title }}{% if c.meeting_point %} — {{ c.meeting_point }}{% endif %}</option>{% endfor %}
+</select>
+<p class="muted" style="margin-top:6px">The list comes from the <a href="{{ site }}/#rides">Club Rides</a> on example.org. Pick one to fill in the title, meeting point, route and notes (you can still edit them), then set the date and time. Choose <strong>Other / new ride</strong> to propose something that is not on that list.</p>
+<noscript><button class="btn small secondary" type="submit" formmethod="get" formaction="/rides/new" style="margin-top:8px">Load this ride</button></noscript>
+{% if catalog %}
+<script type="application/json" id="club-rides-data">{{ catalog | tojson }}</script>
+<script nonce="{{ csp_nonce() }}">
+(function(){
+var sel=document.getElementById('club_ride'), data={};
+try{JSON.parse(document.getElementById('club-rides-data').textContent).forEach(function(r){data[r.id]=r;});}catch(e){}
+function fill(id, push){
+  var r=data[id]||null;
+  var t=document.getElementById('title'), m=document.getElementById('meeting_point'), u=document.getElementById('route'), n=document.getElementById('notes'), s=document.getElementById('starts_at');
+  if(!r){t.value='';m.value='';u.value='';n.value=''; if(s)s.value='';}
+  else{t.value=r.title||'';m.value=r.meeting_point||'';u.value=r.route||'';n.value=r.notes||''; if(s&&r.starts_at)s.value=r.starts_at;}
+  if(push){var q=id?('?catalog='+encodeURIComponent(id)):location.pathname; if(history.replaceState)history.replaceState({},'',q);}
+}
+if(sel){sel.addEventListener('change',function(){fill(this.value,true);});}
+})();
+</script>
+{% endif %}
+{% endif %}
+<label for="title">Title</label><input id="title" type="text" name="title" maxlength="120" required value="{{ f.title or (r.title if r else '') }}" placeholder="e.g. Sunday Skyline loop">
+<div class="row"><div><label for="starts_at">Date and time (Pacific)</label><input id="starts_at" type="datetime-local" name="starts_at" required value="{{ f.starts_at or (pt_input(r.starts_at) if r else '') }}"></div>
+<div><label for="max_riders">Max riders</label><input id="max_riders" type="number" name="max_riders" min="1" max="200" required value="{{ f.max_riders or (r.max_riders if r else 10) }}"></div></div>
+<label for="meeting_point">Meeting point</label><input id="meeting_point" type="text" name="meeting_point" maxlength="200" required value="{{ f.meeting_point or (r.meeting_point if r else '') }}" placeholder="e.g. Alice's Restaurant, Skyline Blvd">
+<label for="route">Route or map link (optional)</label><input id="route" type="text" name="route" maxlength="500" value="{{ f.route or (r.route if r else '') }}" placeholder="Google Maps / REVER link or a short description">
+{% set cp = f.pace or (r.pace if r else '') %}{% set cl = f.level or (r.level if r else '') %}
+<div class="row"><div><label for="pace">Pace</label><select id="pace" name="pace"><option value="">—</option>{% for p in PACES %}<option{% if p == cp %} selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+<div><label for="level">Level</label><select id="level" name="level"><option value="">—</option>{% for p in LEVELS %}<option{% if p == cl %} selected{% endif %}>{{ p }}</option>{% endfor %}</select></div></div>
+<label for="notes">Notes (optional)</label><textarea id="notes" name="notes" maxlength="2000" placeholder="Stops, gas, lunch, what to bring…">{{ f.notes or (r.notes if r else '') }}</textarea>
+<button class="btn" type="submit">{{ 'Save' if r else 'Publish ride' }}</button> <a class="btn secondary" href="{{ '/rides/%d'|format(r.id) if r else '/rides' }}">Cancel</a>
+<p class="muted">Visible to approved members only. Ride at your own risk and follow traffic laws; see the club <a href="{{ site }}/waiver.html">waiver</a>.</p>
+</form></div>
+{% endblock %}

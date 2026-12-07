@@ -1,0 +1,29 @@
+:root{--accent:#d10011;--ink:#1b1d21;--muted:#5b616b;--bg:#fafaf8;--card:#fff;--line:#e4e4df}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--accent)}img{max-width:100%;height:auto}
+header.top{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.top .wrap{display:flex;align-items:center;gap:20px;min-height:60px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--ink);text-decoration:none}
+.brand img{width:36px;height:36px;border-radius:8px}
+nav{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap}nav a{color:var(--ink);text-decoration:none;font-weight:500}
+nav a:hover{color:var(--accent)}
+.hero{background:linear-gradient(135deg,#1b1d21,#3a3f47);color:#fff;padding:90px 0}
+.hero h1{font-size:2.6rem;margin:0 0 12px}.hero p{max-width:620px;font-size:1.15rem;opacity:.9}
+.btn{display:inline-block;background:var(--accent);color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:600;margin-top:14px}
+section{padding:56px 0}section h2{margin:0 0 24px;font-size:1.8rem}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.card,.club-event,.club-news-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.card h3,.club-event h3,.club-news-card h3{margin:0 0 8px;font-size:1.1rem}
+.club-ride-dist,.club-ride-loop,.club-ride-note{margin:4px 0;color:var(--muted);font-size:.95rem}
+.gal{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.gal figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.gal img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.gal figcaption{padding:8px 12px;font-size:.9rem}.gal small{display:block;color:var(--muted)}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:20}
+.lb[hidden]{display:none}.lb img{max-width:92vw;max-height:78vh}.lb p{color:#fff;margin:10px 20px;text-align:center}
+.lb button{position:absolute;background:none;border:0;color:#fff;font-size:2.4rem;cursor:pointer;padding:12px}
+.lb-close{top:8px;right:12px}.lb-prev{left:8px;top:50%}.lb-next{right:8px;top:50%}
+footer{background:#1b1d21;color:#c9ccd1;padding:30px 0;font-size:.9rem}footer a{color:#fff}
+.muted{color:var(--muted)}

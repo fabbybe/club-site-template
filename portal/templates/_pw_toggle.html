@@ -1,0 +1,5 @@
+<script nonce="{{ csp_nonce() }}">
+(function(){document.querySelectorAll('.pw').forEach(function(w){var b=w.querySelector('.pwt');if(!b)return;b.hidden=false;
+b.addEventListener('click',function(){var f=w.closest('form'),show=b.getAttribute('aria-pressed')!=='true';
+(f||document).querySelectorAll('.pw').forEach(function(x){var i=x.querySelector('input'),t=x.querySelector('.pwt');i.type=show?'text':'password';t.textContent=show?'Hide':'Show';t.setAttribute('aria-pressed',show?'true':'false');});});});})();
+</script>

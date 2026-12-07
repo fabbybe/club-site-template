@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% block title %}Chat with {{ other.name }}{% endblock %}
+{% from "_macros.html" import avatar, act, report_form with context %}
+{% block body %}
+{% if msg == 'reported' %}<div class="ok">Thanks: the officers will review your report.</div>{% endif %}
+<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">{{ avatar(other) }}<div style="flex:1"><h1 style="margin:0;font-size:1.25rem"><a href="/members/{{ other.id }}" style="color:inherit;text-decoration:none">{{ other.name }}</a></h1>
+<a class="muted" href="/messages">← All messages</a></div>
+{% if not i_blocked %}{{ act('/connect/%d/block'|format(other.id), 'Block', 'secondary', 'Block this member? They will not be able to message you.') }}{% endif %}</div>
+<div class="card">
+<div class="chat" id="chat">
+{% for m in msgs %}<div class="msg{% if m.sender_id == me.id %} mine{% endif %}" data-id="{{ m.id }}">{% if m.listing_title %}<small>About: {{ m.listing_title }}</small>{% endif %}{{ m.body }}<small>{{ m.created_at|pt }}</small></div>
+{% else %}<p class="muted" id="empty">No messages yet. Say hi!</p>{% endfor %}
+</div>
+{% if can_chat %}
+<form id="send" method="post" action="/messages/{{ other.id }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% if listing %}<input type="hidden" name="listing_id" value="{{ listing.id }}"><div class="note" style="margin:8px 0">About the listing: <strong>{{ listing.title }}</strong></div>{% endif %}
+<textarea name="body" id="body" maxlength="4000" required placeholder="Write a message" style="min-height:60px">{% if listing %}Hi! Is “{{ listing.title }}” still available?{% endif %}</textarea>
+<button class="btn" type="submit">Send</button> <span class="muted" id="st"></span></form>
+{% else %}<p class="muted">You can't message this member{% if i_blocked %} because you blocked them. <a href="/connections">Manage blocks</a>{% endif %}.</p>{% endif %}
+</div>
+{% set lastin = (msgs|selectattr('sender_id', 'ne', me.id)|list|last) %}
+{% if lastin %}{{ report_form('message_id', lastin.id, '/messages/%d'|format(other.id)) }}<p class="muted" style="font-size:.8rem">Reports include the last message you received from this member.</p>{% endif %}
+<script nonce="{{ csp_nonce() }}">
+(function(){var chat=document.getElementById('chat');chat.scrollTop=chat.scrollHeight;
+function lastId(){var a=chat.querySelectorAll('.msg');return a.length?a[a.length-1].getAttribute('data-id'):0;}
+function add(m){var e=document.getElementById('empty');if(e)e.remove();var d=document.createElement('div');d.className='msg'+(m.mine?' mine':'');d.setAttribute('data-id',m.id);
+if(m.listing){var s0=document.createElement('small');s0.textContent='About: '+m.listing;d.appendChild(s0);}
+d.appendChild(document.createTextNode(m.body));var s=document.createElement('small');s.textContent=m.time;d.appendChild(s);chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
+function poll(){fetch('/api/messages/{{ other.id }}?after='+lastId(),{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(d)d.messages.forEach(add);}).catch(function(){});}
+setInterval(function(){if(!document.hidden)poll();},5000);
+var f=document.getElementById('send');if(f){f.addEventListener('submit',function(ev){ev.preventDefault();var b=document.getElementById('body');if(!b.value.trim())return;
+fetch(f.action,{method:'POST',body:new FormData(f),credentials:'same-origin',headers:{'X-Requested-With':'fetch'}}).then(function(r){return r.json().then(function(j){return [r.ok,j];});}).then(function(x){
+var st=document.getElementById('st');if(x[0]){b.value='';st.textContent='';var li=f.querySelector('[name=listing_id]');if(li)li.remove();poll();}else{st.textContent=x[1].error||'Could not send.';}}).catch(function(){document.getElementById('st').textContent='Could not send.';});});
+document.getElementById('body').addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){f.requestSubmit();}});}
+})();
+</script>
+{% endblock %}

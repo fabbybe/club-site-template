@@ -1,0 +1,63 @@
+<script nonce="{{ csp_nonce() }}">
+/* Browser-side resize: big JPEG/PNG/WebP photos are scaled down (max 3000 px long side, JPEG q0.88, EXIF orientation applied,
+   metadata dropped) before upload, with progress. HEIC/HEIF and anything the browser cannot decode go up unchanged
+   (the server resizes them). Works on any <form data-resize> with <input type=file name=photos>. */
+(function(){
+var NONCE=(document.currentScript&&document.currentScript.nonce)||'';  /* CSP: the result page replaces this document; its inline scripts must carry THIS page's nonce */
+var MAXPX=3000,Q=0.88,KEEP=12*1048576,MAXB={{ MAX_MB }}*1048576,MAXN={{ MAX_FILES }};
+function el(id){return document.getElementById(id);}
+function loadImg(f){
+  if(window.createImageBitmap){
+    return createImageBitmap(f,{imageOrientation:'from-image'}).catch(function(){return createImageBitmap(f);});
+  }
+  return new Promise(function(ok,no){var u=URL.createObjectURL(f),i=new Image();i.onload=function(){URL.revokeObjectURL(u);ok(i);};i.onerror=function(){URL.revokeObjectURL(u);no(new Error('decode'));};i.src=u;});
+}
+function shrink(f){
+  if(!/^image\/(jpeg|png|webp)$/.test(f.type)) return Promise.resolve(f);
+  return loadImg(f).then(function(im){
+    var w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,m=Math.max(w,h);
+    if(m<=MAXPX&&f.size<=KEEP){if(im.close)im.close();return f;}
+    var sc=Math.min(1,MAXPX/m),cw=Math.max(1,Math.round(w*sc)),ch=Math.max(1,Math.round(h*sc));
+    var c=document.createElement('canvas');c.width=cw;c.height=ch;var x=c.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,cw,ch);x.imageSmoothingQuality='high';x.drawImage(im,0,0,cw,ch);if(im.close)im.close();
+    return new Promise(function(ok){c.toBlob(function(b){
+      if(!b||(sc===1&&b.size>=f.size)){ok(f);return;}
+      ok(new File([b],(f.name||'photo').replace(/\.[^.]*$/,'')+'.jpg',{type:'image/jpeg'}));
+    },'image/jpeg',Q);});
+  }).catch(function(){return f;});
+}
+function mb(n){return (n/1048576).toFixed(1)+' MB';}
+window.clubPrepare=function(form,setMsg){
+  var inp=form.querySelector('input[type=file][name=photos]'),files=[].slice.call(inp.files),out=[],bad=[];
+  var p=Promise.resolve();
+  files.forEach(function(f,i){p=p.then(function(){setMsg('Preparing photo '+(i+1)+' of '+files.length+'…',(i/files.length)*100);return shrink(f);}).then(function(r){
+    if(r.size>MAXB)bad.push(r.name+' ('+mb(r.size)+')');out.push(r);});});
+  return p.then(function(){return {files:out,bad:bad};});
+};
+document.addEventListener('submit',function(ev){
+  var form=ev.target;if(!form.hasAttribute||!form.hasAttribute('data-resize')||form._clubDone)return;
+  var inp=form.querySelector('input[type=file][name=photos]');if(!inp||!inp.files.length||!window.FormData||!window.XMLHttpRequest||!window.File)return;
+  ev.preventDefault();
+  if(inp.files.length>MAXN){alert('At most '+MAXN+' photos at a time.');return;}
+  var btn=form.querySelector('button[type=submit]'),box=el('up-progress'),bar=el('up-bar'),txt=el('up-text');
+  function setMsg(t,pct){if(box){box.hidden=false;}if(txt)txt.textContent=t;if(bar&&pct!=null)bar.value=pct;}
+  function done(){if(btn)btn.disabled=false;}
+  if(btn)btn.disabled=true;setMsg('Preparing…',0);
+  window.clubPrepare(form,setMsg).then(function(r){
+    if(r.bad.length){setMsg('Too large even after resizing (max '+MAXB/1048576+' MB each): '+r.bad.join(', '),0);done();return;}
+    if(form.getAttribute('data-resize')==='native'&&window.DataTransfer){
+      try{var dt=new DataTransfer();r.files.forEach(function(f){dt.items.add(f);});inp.files=dt.files;}catch(e){}
+      setMsg('Uploading…',100);form._clubDone=true;if(btn)btn.disabled=false;
+      if(form.requestSubmit)form.requestSubmit(btn||undefined);else form.submit();return;
+    }
+    var fd=new FormData(form);fd.delete('photos');r.files.forEach(function(f){fd.append('photos',f,f.name);});
+    var x=new XMLHttpRequest();x.open('POST',form.getAttribute('action')||location.pathname);
+    x.upload.onprogress=function(e){if(e.lengthComputable)setMsg('Uploading… '+Math.round(e.loaded/e.total*100)+'%',e.loaded/e.total*100);};
+    x.upload.onload=function(){setMsg('Processing on the server…',100);};
+    x.onerror=function(){setMsg('Connection problem: nothing was saved. Please try again.',0);done();};
+    x.onload=function(){var t=x.responseText||'';if(/<html/i.test(t)){t=t.replace(/nonce="[^"]*"/g,'nonce="'+NONCE+'"');document.open();document.write(t);document.close();window.scrollTo(0,0);}else{setMsg('Unexpected answer from the server ('+x.status+'). Please try again.',0);done();}};
+    x.send(fd);
+  });
+},true);
+})();
+</script>

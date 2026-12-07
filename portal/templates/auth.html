@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Sign in{% endblock %}
+{% block body %}
+{% if valid %}
+<h1>Sign in</h1>
+<div class="card"><form method="post" action="/confirm/{{ token }}"><p>Press the button to sign in to the Example Club members' portal.</p><button class="btn" type="submit">Sign in</button></form></div>
+{% else %}
+<h1>Link expired</h1>
+<div class="card"><p>This sign-in link is invalid, already used or expired.</p><a class="btn" href="/">Request a new link</a></div>
+{% endif %}
+{% endblock %}

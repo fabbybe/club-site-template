@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}{{ 'Edit listing' if l else 'Sell something' }}
+{% endblock %}
+{% from "_macros.html" import act with context %}
+{% block body %}
+{% set f = form or {} %}
+<h1>{{ 'Edit listing' if l else 'Sell something' }}</h1>
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+<div class="card"><form method="post" enctype="multipart/form-data" data-resize="native"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="title">Title</label><input id="title" type="text" name="title" maxlength="120" required value="{{ f.title or (l.title if l else '') }}" placeholder="e.g. 2019 Sport Touring 900, 8,200 miles">
+{% set cc = f.category or (l.category if l else '') %}{% set cn = f.condition or (l.condition if l else '') %}
+<div class="row"><div><label for="category">Category</label><select id="category" name="category" required><option value="">Choose…</option>{% for k, v in CATEGORIES %}<option value="{{ k }}"{% if k == cc %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+<div><label for="condition">Condition</label><select id="condition" name="condition"><option value="">—</option>{% for c in CONDITIONS %}<option{% if c == cn %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div></div>
+{% set pv = f.price if f.price is defined else ('%.2f'|format(l.price_cents / 100) if l and l.price_cents is not none else '') %}
+<div class="row"><div><label for="price">Price (USD)</label><input id="price" type="text" inputmode="decimal" name="price" maxlength="12" value="{{ pv }}" placeholder="e.g. 18500"></div>
+<div><label for="location">Location (optional)</label><input id="location" type="text" name="location" maxlength="80" value="{{ f.location or (l.location if l else '') }}" placeholder="e.g. Oakland"></div></div>
+<label style="font-weight:400"><input type="checkbox" name="negotiable" value="1"{% if f.negotiable or (not f and l and l.negotiable) %} checked{% endif %}> Price negotiable</label>
+<label for="description">Description</label><textarea id="description" name="description" maxlength="4000" style="min-height:140px">{{ f.description or (l.description if l else '') }}</textarea>
+<label for="photos">{{ 'Add photos' if l else 'Photos' }} (up to {{ 8 - (photos|length) }} more · JPEG, PNG, WebP or HEIC · max {{ MAX_MB }} MB each, big photos are resized automatically)</label>
+<input id="photos" type="file" name="photos" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif">
+<div id="up-progress" hidden role="status" aria-live="polite" class="note" style="margin-top:12px"><span id="up-text"></span><progress id="up-bar" max="100" value="0" style="width:100%;display:block"></progress></div>
+<button class="btn" type="submit">{{ 'Save' if l else 'Publish listing' }}</button> <a class="btn secondary" href="{{ '/market/%d'|format(l.id) if l else '/market' }}">Cancel</a>
+<p class="muted">Visible to approved members only, for 60 days (you can renew). Photos are resized and stripped of location data. Transactions are between members; the club is not responsible.</p>
+</form></div>
+{% if photos %}<h2>Current photos</h2><div class="grid">{% for p in photos %}<figure><img src="/m/lthumb/{{ p.id }}.jpg" alt=""><figcaption>{{ act('/market/%d/photo/%s/delete'|format(l.id, p.id), 'Remove', 'secondary', 'Remove this photo?') }}</figcaption></figure>{% endfor %}</div>{% endif %}
+{% include "_resize.html" %}
+{% endblock %}

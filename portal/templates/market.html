@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Marketplace{% endblock %}
+{% from "_macros.html" import listing_card with context %}
+{% block body %}
+<h1>Marketplace</h1>
+{% if args.get('m') == 'deleted' %}<div class="ok">Listing deleted.</div>{% endif %}
+<div class="note">Members-only listings. No payments happen on this site: transactions are between members, and the club is not responsible for them. Meet in a safe public place and inspect before you pay.</div>
+<a class="btn" href="/market/new">Sell something</a>
+<form method="get" action="/market" class="card" style="margin-top:14px">
+<div class="row"><div style="flex:2 1 220px"><label for="q" style="margin-top:0">Search</label><input id="q" type="search" name="q" value="{{ q }}" placeholder="e.g. exhaust, jacket"></div>
+<div><label for="category" style="margin-top:0">Category</label><select id="category" name="category"><option value="">All</option>{% for k, v in CATEGORIES %}<option value="{{ k }}"{% if k == cat %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div></div>
+<div class="row"><div><label for="min">Min $</label><input id="min" type="number" name="min" min="0" step="1" value="{{ args.get('min','') }}"></div>
+<div><label for="max">Max $</label><input id="max" type="number" name="max" min="0" step="1" value="{{ args.get('max','') }}"></div>
+<div><label for="sort">Sort</label><select id="sort" name="sort"><option value="">Newest</option><option value="price_asc"{% if args.get('sort') == 'price_asc' %} selected{% endif %}>Price: low to high</option><option value="price_desc"{% if args.get('sort') == 'price_desc' %} selected{% endif %}>Price: high to low</option></select></div></div>
+<label style="font-weight:400"><input type="checkbox" name="show" value="sold"{% if args.get('show') == 'sold' %} checked{% endif %}> Include sold items</label>
+<button class="btn small" type="submit">Filter</button> <a class="muted" href="/market">Reset</a></form>
+{% if listings %}<div class="cards">{% for l in listings %}{{ listing_card(l) }}{% endfor %}</div>{% else %}<p class="muted">No listings match.</p>{% endif %}
+{% if mine %}<h2>Your listings</h2><div class="cards">{% for l in mine %}<div>{{ listing_card(l) }}<div class="muted" style="font-size:.8rem">{% if l.expires_at <= now() %}Expired – open it to renew{% else %}Expires {{ l.expires_at|ptdate }}{% endif %}</div></div>{% endfor %}</div>{% endif %}
+{% endblock %}

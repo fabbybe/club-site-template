@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}Edit profile{% endblock %}
+{% from "_macros.html" import avatar with context %}
+{% block body %}
+<h1>Edit profile</h1>
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+<div class="card">
+<form method="post" action="/profile/edit" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div style="display:flex;gap:14px;align-items:center">{{ avatar(u, 'big') }}<div style="flex:1">
+<label for="avatar" style="margin-top:0">Profile photo</label><input id="avatar" type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif">
+{% if u.avatar %}<label style="font-weight:400"><input type="checkbox" name="remove_avatar" value="1"> Remove photo</label>{% endif %}</div></div>
+<label for="name">Name</label><input id="name" type="text" name="name" maxlength="80" required value="{{ u.name }}">
+<div class="row"><div><label for="bike">Bike(s)</label><input id="bike" type="text" name="bike" maxlength="120" value="{{ u.bike }}" placeholder="e.g. Sport Touring 900, Roadster 650"></div>
+<div><label for="city">City</label><input id="city" type="text" name="city" maxlength="80" value="{{ u.city }}" placeholder="e.g. Springfield"></div></div>
+<label for="bio">Bio</label><textarea id="bio" name="bio" maxlength="1000">{{ u.bio }}</textarea>
+<label style="font-weight:400;display:flex;gap:10px;align-items:flex-start;margin-top:14px"><input type="hidden" name="digest_present" value="1"><input type="checkbox" name="digest" value="1" style="width:auto;margin-top:5px"{% if not u.digest_optout %} checked{% endif %}><span><strong>Daily digest email</strong><br><span class="muted">One email a day (6 PM Pacific), only when there are new club photos or proposed rides.</span></span></label>
+<button class="btn" type="submit" style="margin-top:14px">Save</button> <a class="btn secondary" href="/members/{{ u.id }}">Cancel</a>
+<p class="muted">Your profile is visible only to approved club members. Your email is never shown to other members. Photos are resized and stripped of location data.</p>
+</form></div>
+<div class="card" id="password"><h2 style="margin-top:0">Password</h2>
+<p class="muted" style="margin-top:0">{% if has_password %}You sign in with your email and password. The email sign-in link also keeps working.{% else %}You have no password yet: you sign in with an email link. Set one to sign in faster.{% endif %}</p>
+<a class="btn secondary" href="/account/password" style="margin-top:0">{{ 'Change password' if has_password else 'Set a password' }}</a></div>
+{% include "_telegram.html" %}
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% block title %}Home{% endblock %}
+{% from "_macros.html" import avatar, listing_card with context %}
+{% macro ico(name) -%}
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+{%- if name == 'route' %}<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>
+{%- elif name == 'camera' %}<path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>
+{%- elif name == 'bag' %}<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>
+{%- elif name == 'users' %}<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.4 3.4 0 0 1 0 6.4M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/>
+{%- elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
+{%- elif name == 'chev' %}<path d="M9 6l6 6-6 6"/>
+{%- elif name == 'user' %}<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+{% block body %}
+<section class="hero">
+  <div class="eyebrow">Members' area {% if is_officer %}<span class="tag role">Officer</span>{% endif %}</div>
+  <h1>Welcome, {{ me.name }}</h1>
+  <p>Rides, club photos, the marketplace and your fellow members, all in one place.</p>
+  <div class="actions">
+    <a class="btn" href="/rides/new">{{ ico('route') }} Propose a ride</a>
+    <a class="btn secondary" href="/upload">{{ ico('camera') }} Upload photos</a>
+    <a class="btn secondary" href="/market/new">{{ ico('bag') }} Sell something</a>
+  </div>
+</section>
+{% if not has_password %}<div class="note">Set a password to sign in faster next time. <a href="/account/password">Set a password</a></div>{% endif %}
+{% if not me.bio and not me.avatar %}<div class="note">Add a photo, your bike and a short bio so other members know you. <a href="/profile/edit">Edit your profile</a></div>{% endif %}
+
+<div class="dash">
+<section class="sec half" aria-labelledby="h-rides">
+  <div class="sec-h"><span class="ic">{{ ico('route') }}</span><h2 id="h-rides">Upcoming rides</h2><a class="btn small secondary" href="/rides/new">{{ ico('plus') }} Propose a ride</a></div>
+  {% if rides %}<div class="stack">{% for r in rides %}
+  {% set dt = (r.starts_at|pt).split(',')[0].split(' ') %}
+  <a class="ride" href="/rides/{{ r.id }}">
+    <div class="d" aria-hidden="true"><b>{{ dt[1] if dt|length > 2 else '' }}</b><i>{{ dt[2] if dt|length > 2 else '' }}</i><em>{{ dt[0] }}</em></div>
+    <div><div class="t">{{ r.title }}</div><div class="meta">{{ r.starts_at|pt }}</div>
+    <div class="meta">{{ r.meeting_point }} · {{ r.n }}/{{ r.max_riders }} riders{% if r.n >= r.max_riders %} · <span class="tag red">full</span>{% endif %}</div></div>
+    <span class="go">{{ ico('chev') }}</span>
+  </a>
+  {% endfor %}</div>
+  <div class="sec-f"><a href="/rides">All rides</a></div>
+  {% else %}<div class="empty"><span class="eic">{{ ico('route') }}</span><h3>No rides planned yet</h3><p>Got a favourite road? Propose a ride and let the club join you.</p><a class="btn small" href="/rides/new">{{ ico('plus') }} Propose a ride</a></div>{% endif %}
+</section>
+
+<section class="sec half" aria-labelledby="h-photos">
+  <div class="sec-h"><span class="ic">{{ ico('camera') }}</span><h2 id="h-photos">Latest club photos</h2><a class="btn small secondary" href="/upload">{{ ico('plus') }} Upload</a></div>
+  {% if photos %}<div class="pgrid">{% for p in photos[:8] %}<a href="/media/web/{{ p.id }}.jpg" target="_blank" rel="noopener"><img src="/media/thumb/{{ p.id }}.jpg" alt="{{ p.caption }}" loading="lazy">{% if p.caption %}<span>{{ p.caption }}</span>{% endif %}</a>{% endfor %}</div>
+  <div class="sec-f"><a href="{{ site }}/gallery.html">Full gallery</a><a href="/upload">Upload photos</a></div>
+  {% else %}<div class="empty"><span class="eic">{{ ico('camera') }}</span><h3>No club photos yet</h3><p>Be the first to share a shot from the road.</p><a class="btn small" href="/upload">{{ ico('camera') }} Share photos</a></div>{% endif %}
+</section>
+
+<section class="sec wide" aria-labelledby="h-market">
+  <div class="sec-h"><span class="ic">{{ ico('bag') }}</span><h2 id="h-market">Marketplace</h2><a class="btn small secondary" href="/market/new">{{ ico('plus') }} Sell something</a></div>
+  {% if listings %}<div class="mgrid">{% for l in listings %}{{ listing_card(l) }}{% endfor %}</div><div class="sec-f"><a href="/market">All listings</a></div>
+  {% else %}<div class="empty"><span class="eic">{{ ico('bag') }}</span><h3>No listings yet</h3><p>Bikes, parts, apparel: members can buy and sell between themselves.</p><a class="btn small" href="/market/new">{{ ico('plus') }} Sell something</a></div>{% endif %}
+</section>
+
+<section class="sec wide" aria-labelledby="h-members">
+  <div class="sec-h"><span class="ic">{{ ico('users') }}</span><h2 id="h-members">New members</h2></div>
+  {% if members %}<div class="people">{% for u in members %}
+  <a class="item" href="/members/{{ u.id }}">{{ avatar(u) }}<div><div class="t">{{ u.name }}</div><div class="muted">{{ u.bike or u.city or 'Member' }}</div></div></a>
+  {% endfor %}</div><div class="sec-f"><a href="/members">All members</a></div>
+  {% else %}<div class="empty"><span class="eic">{{ ico('users') }}</span><h3>No new members yet</h3><p>New members will show up here once an officer approves them.</p></div>{% endif %}
+</section>
+</div>
+{% endblock %}
